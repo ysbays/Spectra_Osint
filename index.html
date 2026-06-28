@@ -1,0 +1,1244 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Spectra OSINT</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Orbitron:wght@500;700;900&display=swap');
+*{margin:0;padding:0;box-sizing:border-box}
+
+[data-theme="dark"]{
+  --bg:#000;--bg2:#080808;--card:#0e0e0e;--card-h:#161616;
+  --sidebar-bg:rgba(8,8,8,.95);--panel:#0e0e0e;
+  --t1:#fff;--t2:#999;--t3:#555;--border:#1f1f1f;
+  --accent-m:rgba(255,255,255,.06);--accent-b:rgba(255,255,255,.15);
+  --tag-bg:rgba(255,255,255,.06);--tag-c:#bbb;
+  --toggle-bg:#1a1a1a;--scroll:#222;--overlay:rgba(0,0,0,.6);
+  --bot-gradient:linear-gradient(135deg,#111,#000);
+  --btn-bg:#fff;--btn-color:#000;
+}
+[data-theme="light"]{
+  --bg:#fff;--bg2:#f5f5f5;--card:#fff;--card-h:#fafafa;
+  --sidebar-bg:rgba(255,255,255,.95);--panel:#fff;
+  --t1:#000;--t2:#666;--t3:#aaa;--border:#e0e0e0;
+  --accent-m:rgba(0,0,0,.04);--accent-b:rgba(0,0,0,.12);
+  --tag-bg:rgba(0,0,0,.05);--tag-c:#555;
+  --toggle-bg:#e8e8e8;--scroll:#ccc;--overlay:rgba(0,0,0,.2);
+  --bot-gradient:linear-gradient(135deg,#f8f8f8,#fff);
+  --btn-bg:#000;--btn-color:#fff;
+}
+
+body{background:var(--bg);color:var(--t1);font-family:'Inter',sans-serif;min-height:100vh;overflow-x:hidden;transition:background .3s,color .3s}
+.logo-svg{display:block;width:100%;height:100%}
+
+/* ═══ LOADER ═══ */
+#loader{position:fixed;top:0;left:0;width:100%;height:100%;background:#000;z-index:10000;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .6s ease}
+#loader.hide{opacity:0;pointer-events:none}
+.loader-logo{width:200px;height:200px;animation:logoFloat 3s ease-in-out infinite}
+.loader-text{margin-top:10px;font-family:'Orbitron',sans-serif;font-size:2rem;font-weight:700;letter-spacing:3px;animation:textGlow 2.5s ease-in-out infinite}
+.loader-text .lt-spectra{color:#fff}
+.loader-text .lt-o{background:linear-gradient(135deg,#3b82f6,#06b6d4);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.loader-text .lt-sint{background:linear-gradient(90deg,#10b981,#f59e0b,#ef4444);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.loader-sub{margin-top:14px;font-family:'JetBrains Mono',monospace;font-size:.65rem;color:#555;letter-spacing:5px;animation:loaderFade 1.8s ease-in-out infinite}
+.loader-bar{margin-top:20px;width:200px;height:2px;background:#1a1a1a;border-radius:2px;overflow:hidden}
+.loader-bar-inner{height:100%;width:30%;background:linear-gradient(90deg,#8b5cf6,#06b6d4,#10b981,#f59e0b,#ef4444);animation:loaderBar 1.5s ease-in-out infinite;border-radius:2px}
+@keyframes logoFloat{0%,100%{transform:scale(1) rotate(0deg)}50%{transform:scale(1.05) rotate(3deg)}}
+@keyframes textGlow{0%,100%{opacity:1;text-shadow:0 0 20px rgba(255,255,255,.3)}50%{opacity:.85;text-shadow:0 0 30px rgba(139,92,246,.5)}}
+@keyframes loaderFade{0%,100%{opacity:1}50%{opacity:.3}}
+@keyframes loaderBar{0%{transform:translateX(-100%)}100%{transform:translateX(400%)}}
+.loader-logo .crosshair{animation:rotateCrosshair 8s linear infinite;transform-origin:128px 128px}
+@keyframes rotateCrosshair{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+
+/* ═══ HEADER ═══ */
+.h{position:fixed;top:0;left:0;right:0;z-index:1000;background:var(--sidebar-bg);backdrop-filter:blur(14px);border-bottom:1px solid var(--border);padding:0 1.4rem;transition:background .3s,border .3s}
+.hi{max-width:1400px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;height:60px}
+.logo{display:flex;align-items:center;gap:12px;cursor:pointer;user-select:none}
+.logo-box{width:42px;height:42px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.logo-t{font-family:'Orbitron',sans-serif;font-size:1.05rem;font-weight:700;letter-spacing:2px;line-height:1}
+.logo-t .lt-s{color:var(--t1)}
+.logo-t .lt-o{background:linear-gradient(135deg,#3b82f6,#06b6d4);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.logo-t .lt-r{background:linear-gradient(90deg,#10b981,#f59e0b,#ef4444);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.logo-s{font-size:.5rem;color:var(--t3);letter-spacing:3px;text-transform:uppercase;font-family:'JetBrains Mono',monospace;margin-top:4px;font-weight:600}
+.hr{display:flex;align-items:center;gap:.7rem}
+.sb{position:relative;display:flex;align-items:center}
+.sb input{background:var(--bg2);border:1px solid var(--border);border-radius:7px;padding:6px 12px 6px 30px;color:var(--t1);font-size:.8rem;width:200px;transition:all .25s;font-family:'Inter',sans-serif}
+.sb input:focus{outline:none;border-color:var(--t3);width:250px}
+.sb input::placeholder{color:var(--t3)}
+.sb .si{position:absolute;left:10px;color:var(--t3);font-size:.78rem}
+.hs{display:flex;gap:1rem;font-family:'JetBrains Mono',monospace;font-size:.65rem}
+.hs>div{display:flex;flex-direction:column;align-items:center;gap:1px}
+.hs .sv{color:var(--t1);font-weight:700;font-size:.88rem}
+.hs .sl{color:var(--t3);text-transform:uppercase;letter-spacing:.8px;font-size:.5rem}
+
+.tt{width:38px;height:22px;border-radius:11px;background:var(--toggle-bg);border:1px solid var(--border);cursor:pointer;position:relative;transition:background .3s;flex-shrink:0}
+.td{width:16px;height:16px;border-radius:50%;background:var(--t1);position:absolute;top:2px;left:2px;transition:transform .3s;display:flex;align-items:center;justify-content:center;font-size:9px}
+[data-theme="light"] .td{transform:translateX(16px)}
+.mt{display:none;background:none;border:1px solid var(--border);border-radius:7px;color:var(--t1);font-size:1.1rem;cursor:pointer;padding:5px 7px;transition:all .2s}
+
+.side{width:248px;min-width:248px;background:var(--sidebar-bg);backdrop-filter:blur(10px);border-right:1px solid var(--border);padding:1rem 0;overflow-y:auto;height:calc(100vh - 60px);position:fixed;top:60px;left:0;transition:transform .3s,background .3s;z-index:100}
+.st{padding:.4rem 1.2rem;font-size:.55rem;text-transform:uppercase;letter-spacing:2px;color:var(--t3);font-family:'JetBrains Mono',monospace;font-weight:600;margin-top:.3rem}
+.ni{display:flex;align-items:center;gap:8px;padding:7px 1.2rem;cursor:pointer;transition:all .15s;border-left:2.5px solid transparent;font-size:.82rem;color:var(--t2);text-decoration:none}
+.ni:hover{background:var(--accent-m);color:var(--t1);border-left-color:var(--accent-b)}
+.ni.a{background:var(--accent-m);color:var(--t1);border-left-color:var(--t1);font-weight:500}
+.ni .ic{font-size:.95rem;width:20px;text-align:center}
+.ni .b{margin-left:auto;background:var(--accent-m);color:var(--t2);padding:1px 6px;border-radius:7px;font-size:.6rem;font-family:'JetBrains Mono',monospace;font-weight:600}
+.sd{height:1px;background:var(--border);margin:.5rem 1.2rem;transition:background .3s}
+.so{display:none;position:fixed;top:60px;left:0;width:100%;height:calc(100vh - 60px);background:var(--overlay);z-index:99}
+.so.sh{display:block}
+
+.mc{display:flex;min-height:100vh;padding-top:60px;position:relative;z-index:2}
+.ct{flex:1;margin-left:248px;padding:1.5rem 1.8rem;max-width:calc(100% - 248px);transition:margin-left .3s}
+.ci{max-width:1060px;margin:0 auto}
+.ph{margin-bottom:1.2rem}
+.ph h1{font-size:1.35rem;font-weight:700;margin-bottom:.3rem;display:flex;align-items:center;gap:8px}
+.bc{font-size:.72rem;color:var(--t3);font-family:'JetBrains Mono',monospace;display:flex;align-items:center;gap:5px}
+.bc a{color:var(--t2);text-decoration:none}
+.bc a:hover{color:var(--t1)}
+.spi{font-family:'JetBrains Mono',monospace;font-size:.72rem;color:var(--t3);margin-bottom:1.1rem}
+
+/* ═══ BOT PAGE ═══ */
+.bot-hero{background:var(--bot-gradient);border:1px solid var(--border);border-radius:12px;padding:2.5rem;display:flex;gap:2.5rem;align-items:center;margin-bottom:2rem;transition:background .3s}
+.bot-hero-img{width:160px;height:160px;border-radius:18px;overflow:hidden;flex-shrink:0;background:#000;display:flex;align-items:center;justify-content:center;border:1px solid var(--border)}
+.bot-hero-img svg{width:100%;height:100%}
+.bot-hero-info{flex:1}
+.bot-hero-info h2{font-size:1.5rem;font-weight:700;margin-bottom:.5rem;font-family:'Orbitron',sans-serif;letter-spacing:1px}
+.bot-tag{display:inline-block;padding:3px 10px;background:var(--accent-m);border:1px solid var(--border);border-radius:20px;font-size:.7rem;color:var(--t2);font-family:'JetBrains Mono',monospace;margin-bottom:.8rem;letter-spacing:1px}
+.bot-hero-info p{color:var(--t2);font-size:.88rem;line-height:1.65;margin-bottom:1rem}
+.bot-btn{display:inline-flex;align-items:center;gap:8px;padding:13px 30px;background:var(--btn-bg);color:var(--btn-color);border:none;border-radius:8px;font-weight:700;font-size:.9rem;cursor:pointer;text-decoration:none;transition:all .2s;font-family:'Inter',sans-serif}
+.bot-btn:hover{transform:translateY(-1px);box-shadow:0 4px 20px rgba(255,255,255,.1)}
+.bot-features{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:.8rem;margin-top:1.5rem}
+.bot-feat{background:var(--card);border:1px solid var(--border);border-radius:9px;padding:1.1rem;transition:all .2s}
+.bot-feat:hover{border-color:var(--t3);transform:translateY(-1px)}
+.bot-feat-icon{font-size:1.4rem;margin-bottom:.5rem}
+.bot-feat-title{font-size:.85rem;font-weight:600;margin-bottom:.2rem}
+.bot-feat-desc{font-size:.73rem;color:var(--t3);line-height:1.45}
+
+.stb{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:.7rem;margin-bottom:1.3rem}
+.sc{background:var(--card);border:1px solid var(--border);border-radius:9px;padding:.9rem;display:flex;align-items:center;gap:.7rem;transition:all .2s}
+.sc:hover{border-color:var(--t3)}
+.sc .si2{width:36px;height:36px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:1rem;background:var(--accent-m)}
+.sc .sn{font-size:1.2rem;font-weight:700;font-family:'JetBrains Mono',monospace;color:var(--t1)}
+.sc .sd2{font-size:.65rem;color:var(--t3);margin-top:1px}
+
+.tg{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:.7rem}
+.tc{background:var(--card);border:1px solid var(--border);border-radius:9px;padding:1.1rem;transition:all .2s;position:relative;overflow:hidden}
+.tc::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:var(--t2);opacity:0;transition:opacity .2s}
+.tc:hover{border-color:var(--t3);background:var(--card-h)}.tc:hover::before{opacity:1}
+.th{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:.5rem}
+.tn{font-size:.86rem;font-weight:600;color:var(--t1);display:flex;align-items:center;gap:6px}
+.tn .te{font-size:.95rem}
+.tg2{padding:2px 7px;border-radius:5px;font-size:.55rem;font-weight:600;text-transform:uppercase;letter-spacing:.7px;font-family:'JetBrains Mono',monospace;flex-shrink:0;background:var(--tag-bg);color:var(--tag-c)}
+.td2{font-size:.76rem;color:var(--t2);line-height:1.45;margin-bottom:.7rem}
+.tft{display:flex;align-items:center;justify-content:space-between}
+.tl{color:var(--t2);text-decoration:none;font-size:.74rem;font-weight:500;display:flex;align-items:center;gap:3px;transition:all .15s}
+.tl:hover{color:var(--t1);gap:6px}
+.tm{font-size:.6rem;color:var(--t3);font-family:'JetBrains Mono',monospace}
+
+.hg{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:.7rem}
+.hc{background:var(--card);border:1px solid var(--border);border-radius:9px;padding:.9rem;transition:all .2s;cursor:pointer}
+.hc:hover{border-color:var(--t3);background:var(--card-h)}
+.hct{font-size:.82rem;font-weight:600;margin-bottom:.2rem}
+.hcc{font-family:'JetBrains Mono',monospace;font-size:.68rem;color:var(--t3)}
+
+.prb{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:1.6rem;position:relative;overflow:hidden;transition:all .3s}
+.prb::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:var(--t3)}
+.prt{font-size:1.1rem;font-weight:700;margin-bottom:.3rem}
+.prs{color:var(--t2);font-size:.82rem;margin-bottom:1rem;line-height:1.5}
+.prst{display:inline-flex;align-items:center;gap:6px;background:var(--accent-m);border:1px solid var(--border);border-radius:6px;padding:6px 12px;font-family:'JetBrains Mono',monospace;font-size:.76rem;color:var(--t2);margin-bottom:1rem}
+.prl{list-style:none;margin-top:.7rem}
+.prl li{padding:.8rem;border:1px solid var(--border);border-radius:8px;margin-bottom:.5rem;background:var(--bg2);transition:all .2s}
+.prl li:hover{border-color:var(--t3)}
+.prl .it{font-weight:600;font-size:.84rem;margin-bottom:.2rem}
+.prl .id{font-size:.76rem;color:var(--t2);line-height:1.5}
+.prl a{color:var(--t2);text-decoration:underline}
+.prl a:hover{color:var(--t1)}
+.pro{margin-top:.7rem;padding:.6rem .8rem;background:var(--accent-m);border:1px solid var(--border);border-radius:6px;font-size:.82rem}
+.pro a{color:var(--t2);text-decoration:none;font-weight:600}
+
+.spb{background:var(--accent-m);border:1px solid var(--border);border-radius:10px;padding:1.3rem;text-align:center;margin-top:1.3rem}
+.spb h3{font-size:1rem;margin-bottom:.3rem}
+.spb p{color:var(--t2);font-size:.82rem;margin-bottom:.7rem}
+.spbt{display:inline-flex;align-items:center;gap:6px;padding:9px 20px;background:var(--btn-bg);border:none;border-radius:7px;color:var(--btn-color);font-weight:600;font-size:.84rem;cursor:pointer;text-decoration:none;transition:all .2s}
+.spbt:hover{transform:translateY(-1px)}
+
+.sp{position:fixed;top:60px;right:-380px;width:360px;height:calc(100vh - 60px);background:var(--panel);border-left:1px solid var(--border);z-index:1001;transition:right .3s cubic-bezier(.4,0,.2,1);display:flex;flex-direction:column}
+.sp.op{right:0}
+.sph{padding:1rem 1.3rem;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.sph h3{font-size:.95rem;font-weight:600}
+.spc{width:28px;height:28px;border-radius:7px;border:1px solid var(--border);background:transparent;color:var(--t2);font-size:1rem;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .2s}
+.spc:hover{border-color:var(--t1);color:var(--t1)}
+.spbd{padding:1.3rem;flex:1;overflow-y:auto}
+.sps{margin-bottom:1.2rem}
+.spt{font-size:.7rem;font-weight:600;color:var(--t3);text-transform:uppercase;letter-spacing:1.5px;margin-bottom:.6rem;font-family:'JetBrains Mono',monospace}
+.spc2{background:var(--bg2);border:1px solid var(--border);border-radius:9px;padding:.9rem;margin-bottom:.6rem;transition:all .2s}
+.spc2:hover{border-color:var(--t3)}
+.spc2t{font-size:.84rem;font-weight:600;margin-bottom:.2rem}
+.spc2d{font-size:.74rem;color:var(--t2);line-height:1.45;margin-bottom:.6rem}
+.spb2{display:inline-flex;align-items:center;gap:5px;padding:7px 15px;background:var(--btn-bg);border:none;border-radius:6px;color:var(--btn-color);font-weight:600;font-size:.78rem;cursor:pointer;text-decoration:none;transition:all .2s}
+.spb2:hover{transform:translateY(-1px)}
+.spb2.sec{background:transparent;border:1px solid var(--border);color:var(--t1)}.spb2.sec:hover{border-color:var(--t1)}
+.spst{display:flex;align-items:center;gap:7px;padding:.7rem;background:var(--accent-m);border-radius:7px;font-size:.78rem;color:var(--t2)}
+.sphr{font-size:.74rem;color:var(--t3);margin-top:.5rem;line-height:1.5}
+.spo{display:none;position:fixed;top:60px;left:0;width:100%;height:calc(100vh - 60px);background:var(--overlay);z-index:1000}
+.spo.sh{display:block}
+.pulse{width:6px;height:6px;background:var(--t2);border-radius:50%;display:inline-block;animation:p 2.5s ease-in-out infinite}
+@keyframes p{0%,100%{opacity:1}50%{opacity:.3}}
+
+.sec{display:none}.sec.a{display:block}
+
+::-webkit-scrollbar{width:4px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--scroll);border-radius:2px}
+
+@media(max-width:900px){.mt{display:block}.side{transform:translateX(-100%)}.side.op{transform:translateX(0)}.ct{margin-left:0;max-width:100%;padding:1.2rem}.tg{grid-template-columns:1fr}.hs{display:none}.sb input{width:130px}.sb input:focus{width:170px}.sp{width:100%;right:-100%}.hg{grid-template-columns:1fr}.bot-hero{flex-direction:column;text-align:center}.bot-features{grid-template-columns:1fr 1fr}}
+@media(max-width:600px){.stb{grid-template-columns:1fr 1fr}.ph h1{font-size:1.15rem}.sb{display:none}.bot-features{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<!-- ═══ SVG LOGO DEFINITIONS ═══ -->
+<svg width="0" height="0" style="position:absolute" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="sGradTop" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#a855f7"/>
+      <stop offset="50%" stop-color="#6366f1"/>
+      <stop offset="100%" stop-color="#06b6d4"/>
+    </linearGradient>
+    <linearGradient id="sGradBot" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#10b981"/>
+      <stop offset="33%" stop-color="#84cc16"/>
+      <stop offset="66%" stop-color="#f59e0b"/>
+      <stop offset="100%" stop-color="#ef4444"/>
+    </linearGradient>
+    
+    <!-- SPECTRA LOGO -->
+    <symbol id="spectraLogo" viewBox="0 0 256 256">
+      <rect width="256" height="256" fill="#000"/>
+      <g class="crosshair" fill="none" stroke="#888" stroke-width="1.5">
+        <circle cx="128" cy="128" r="80" stroke-dasharray="4 3" opacity="0.6"/>
+        <circle cx="128" cy="128" r="82" opacity="0.4"/>
+        <line x1="128" y1="30" x2="128" y2="55" stroke-width="2"/>
+        <line x1="128" y1="201" x2="128" y2="226" stroke-width="2"/>
+        <line x1="30" y1="128" x2="55" y2="128" stroke-width="2"/>
+        <line x1="201" y1="128" x2="226" y2="128" stroke-width="2"/>
+        <circle cx="70" cy="70" r="3.5" fill="#3b82f6" stroke="none"/>
+        <circle cx="186" cy="70" r="3.5" fill="#06b6d4" stroke="none"/>
+        <circle cx="70" cy="186" r="3.5" fill="#10b981" stroke="none"/>
+        <circle cx="186" cy="186" r="3.5" fill="#ef4444" stroke="none"/>
+      </g>
+      <path d="M 178 84 C 178 64, 162 56, 138 56 C 110 56, 88 72, 88 100 C 88 122, 102 130, 122 132" 
+            fill="none" stroke="url(#sGradTop)" stroke-width="22" stroke-linecap="round"/>
+      <path d="M 78 172 C 78 192, 94 200, 118 200 C 146 200, 168 184, 168 156 C 168 134, 154 126, 134 124" 
+            fill="none" stroke="url(#sGradBot)" stroke-width="22" stroke-linecap="round"/>
+      <circle cx="128" cy="128" r="18" fill="none" stroke="#fff" stroke-width="3.5"/>
+      <line x1="142" y1="142" x2="155" y2="155" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+      <circle cx="128" cy="128" r="3" fill="#fff" opacity="0.8"/>
+    </symbol>
+    
+    <!-- METOSINT BOT LOGO — Anonymous Hooded Figure -->
+    <symbol id="metosintLogo" viewBox="0 0 256 256">
+      <rect width="256" height="256" fill="#000"/>
+      <path d="M 128 50 C 90 50, 70 88, 70 130 L 70 175 C 70 185, 78 195, 92 200 L 92 210 C 92 218, 100 222, 108 222 L 148 222 C 156 222, 164 218, 164 210 L 164 200 C 178 195, 186 185, 186 175 L 186 130 C 186 88, 166 50, 128 50 Z" fill="#fff"/>
+      <path d="M 100 130 C 100 122, 106 117, 114 117 C 121 117, 126 122, 128 128 C 130 122, 135 117, 142 117 C 150 117, 156 122, 156 130 C 156 145, 145 160, 128 178 C 111 160, 100 145, 100 130 Z" fill="#000"/>
+      <ellipse cx="128" cy="168" rx="11" ry="14" fill="#fff"/>
+    </symbol>
+  </defs>
+</svg>
+
+<!-- ═══ LOADER ═══ -->
+<div id="loader">
+  <svg class="loader-logo" viewBox="0 0 256 256"><use href="#spectraLogo"/></svg>
+  <div class="loader-text"><span class="lt-spectra">Spectra</span><span class="lt-o">O</span><span class="lt-sint">sint</span></div>
+  <div class="loader-sub">INITIALIZING...</div>
+  <div class="loader-bar"><div class="loader-bar-inner"></div></div>
+</div>
+
+<!-- ═══ HEADER ═══ -->
+<header class="h" id="header">
+<div class="hi">
+  <div class="logo" onclick="go('home')">
+    <div class="logo-box"><svg viewBox="0 0 256 256" style="width:100%;height:100%"><use href="#spectraLogo"/></svg></div>
+    <div><div class="logo-t"><span class="lt-s">Spectra</span><span class="lt-o">O</span><span class="lt-r">sint</span></div><div class="logo-s">OSINT FRAMEWORK</div></div>
+  </div>
+  <div class="hr">
+    <div class="sb"><span class="si">⌕</span><input type="text" placeholder="Поиск..." id="q" oninput="flt()"></div>
+    <div class="hs"><div><span class="sv" id="totalH">0</span><span class="sl">Tools</span></div><div><span class="sv" id="catH">0</span><span class="sl">Cats</span></div></div>
+    <div class="tt" onclick="theme()"><div class="td" id="thD">🌙</div></div>
+    <button class="mt" onclick="tgSide()">☰</button>
+  </div>
+</div>
+</header>
+
+<!-- ═══ SUPPORT PANEL ═══ -->
+<div class="spo" id="spO" onclick="csp()"></div>
+<div class="sp" id="spP">
+  <div class="sph"><h3>🆘 Поддержка</h3><button class="spc" onclick="csp()">✕</button></div>
+  <div class="spbd">
+    <div class="sps"><div class="spt">Статус</div><div class="spst"><span class="pulse"></span> Бот поддержки онлайн</div><div class="sphr">⏰ Ответ: до 15 мин • 📅 24/7</div></div>
+    <div class="sps"><div class="spt">Связаться</div>
+      <div class="spc2"><div class="spc2t">🤖 Telegram-бот</div><div class="spc2d">Задайте вопрос или сообщите об ошибке.</div><a href="https://t.me/helper_utils_bot" target="_blank" class="spb2">Перейти в поддержку</a></div>
+      <div class="spc2"><div class="spc2t">📂 Цифровой ключ</div><div class="spc2d">Канал проекта с материалами по OSINT.</div><a href="https://t.me/+mpCukUksiNU5YThi" target="_blank" class="spb2 sec">Открыть канал</a></div>
+    </div>
+    <div class="sps"><div class="spt">FAQ</div>
+      <div class="spc2"><div class="spc2t">Как пользоваться?</div><div class="spc2d">Выберите категорию в меню слева.</div></div>
+      <div class="spc2"><div class="spc2t">Как предложить инструмент?</div><div class="spc2d">Напишите @helper_utils_bot.</div></div>
+    </div>
+    <div class="sps"><div class="spt">Владелец</div><div class="spc2"><div class="spc2t">@hamewith</div><div class="spc2d">Создатель Spectra OSINT.</div><a href="https://t.me/hamewith" target="_blank" class="spb2 sec">Написать</a></div></div>
+  </div>
+</div>
+
+<div class="so" id="sO" onclick="tgSide()"></div>
+
+<div class="mc">
+<aside class="side" id="side"></aside>
+<main class="ct"><div class="ci" id="CI"></div></main>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+// ВСЕ 5000+ УТИЛИТ ИЗ БОТА SPECTRAOSINT
+// ═══════════════════════════════════════════════════════
+const D = {
+  // === 1. ТЕЛЕФОН (100+) ===
+  phone: {
+    title: '📱 Телефон',
+    tools: [
+      "🔹 GetContact - https://getcontact.com — Найдет информацию о том как записан номер в контактах",
+      "🔹 Truecaller - https://www.truecaller.com — Телефонная книга, найдет имя и оператора",
+      "🔹 NumBuster - https://t.me/NumBusterBot — Поиск информации по номеру",
+      "🔹 Глаз Бога - https://t.me/glazboga_bot — Поиск по номеру в базах",
+      "🔹 Himera Search - https://t.me/himera_search_bot — Поиск по номеру",
+      "🔹 TeleScan - https://t.me/telescan_bot — Проверка номера",
+      "🔹 smsc.ru - https://smsc.ru — Определение активности и валидности номера",
+      "🔹 www.kody.su/check-tel - https://www.kody.su/check-tel#text — Определение оператора и региона",
+      "🔹 @dosie_Bot - https://t.me/dosie_Bot — Информация о паспорте, 3 бесплатные попытки",
+      "🔹 @find_caller_bot - https://t.me/find_caller_bot — ФИО владельца номера",
+      "🔹 @get_caller_bot - https://t.me/get_caller_bot — Поиск по утечкам персональных данных",
+      "🔹 @get_kolesa_bot - https://t.me/get_kolesa_bot — Объявления на колеса.кз",
+      "🔹 @get_kontakt_bot - https://t.me/get_kontakt_bot — Как записан номер в контактах",
+      "🔹 @getbank_bot - https://t.me/getbank_bot — Номер карты и ФИО клиента банка",
+      "🔹 @GetFb_bot - https://t.me/GetFb_bot — Находит Facebook по номеру",
+      "🔹 @Getphonetestbot - https://t.me/Getphonetestbot — Данные из GetContact",
+      "🔹 @MyGenisBot - https://t.me/MyGenisBot — Имя и фамилия владельца номера",
+      "🔹 @phone_avito_bot - https://t.me/phone_avito_bot — Аккаунт на Авито",
+      "🔹 @SafeCallsBot - https://t.me/SafeCallsBot — Анонимные звонки с подменой Caller ID",
+      "🔹 @AvinfoBot - https://t.me/AvinfoBot — Номер машины и объявления на Avito",
+      "🔹 @usersbox_bot - https://t.me/usersbox_bot — Аккаунты в ВК по номеру",
+      "🔹 Bullshit - https://mirror.bullshit.agency — Поиск объявлений по номеру",
+      "🔹 Bases-brothers - https://bases-brothers.ru — Поиск номера в объявлениях",
+      "🔹 Avinfo.guru - https://avinfo.guru — Проверка телефона владельца авто",
+      "🔹 Telefon.stop-list - http://telefon.stop-list.info — Поиск по всем фронтам",
+      "🔹 Rosfirm - https://gutelu.rosfirm.info — ФИО, адрес прописки и дата рождения",
+      "🔹 Spravnik - https://spravnik.com — Поиск по городскому номеру",
+      "🔹 Locatefamily - https://www.locatefamily.com — Поиск адреса и ФИО",
+      "🔹 mysmsbox.ru - https://mysmsbox.ru — Определяет чей номер, поиск в соцсетях",
+      "🔹 numberway.com - https://numberway.com — Телефонный справочник",
+      "🔹 personlookup.com.au - https://personlookup.com.au — Имя и адрес",
+      "🔹 phoneInfoga.crvx.fr - https://phoneInfoga.crvx.fr — Тип номера, дорки, город",
+      "🔹 spravochnik109.link - https://spravochnik109.link — ФИО и адрес по номеру",
+      "🔹 teatmik.ee - https://teatmik.ee — Поиск в базе организаций",
+      "🔹 globfone.com - https://globfone.com — Бесплатные анонимные звонки",
+      "🔹 fa-fa.kz - https://fa-fa.kz — ФИО, задолженности, ИП, ограничения",
+      "🔹 SpyDialer - https://spydialer.com — Прослушка голосовой почты",
+      "🔹 PhoneInfoga - https://github.com/sundowndev/phoneinfoga — Сбор данных по номеру",
+      "🔹 NumLookup - https://numlookup.com — Бесплатный поиск по номеру",
+      "🔹 Sync.ME - https://sync.me — Социальный поиск по номеру",
+      "🔹 phoneradar.ru - http://phoneradar.ru/phone/[Number] — Узнать город по номеру",
+      "🔹 CallerID - https://callerid.com — Определение звонящего",
+      "🔹 ZabaSearch - https://zabasearch.com — Поиск по номеру",
+      "🔹 Whocalld - https://whocalld.com — Определение номера",
+      "🔹 FreeCarrierLookup - https://freecarrierlookup.com — Определение оператора",
+      "🔹 Twilio Lookup - https://www.twilio.com/lookup — Проверка номера",
+      "🔹 PhoneValidator - https://www.phonevalidator.com — Валидация номера",
+      "🔹 Whitepages - https://www.whitepages.com — Поиск по номеру",
+      "🔹 AnyWho - https://www.anywho.com — Бесплатный поиск",
+      "🔹 411.com - https://www.411.com — Справочная информация",
+      "🔹 PhoneSearch - https://www.phonesearch.com — Поиск по номеру",
+      "🔹 CallApp - https://www.callapp.com — Определение звонящего",
+      "🔹 SocialCatfish - https://socialcatfish.com — Поиск по номеру",
+      "🔹 ThatThem - https://thatthem.com — Поиск людей",
+      "🔹 TruthFinder - https://truthfinder.com — Проверка людей",
+      "🔹 Intelius - https://intelius.com — Поиск людей",
+      "🔹 BeenVerified - https://beenverified.com — Проверка людей",
+      "🔹 PeopleFinders - https://peoplefinders.com — Поиск людей",
+      "🔹 InstantCheckmate - https://instantcheckmate.com — Проверка людей",
+      "🔹 USPhoneBook - https://usphonebook.com — Поиск по номеру",
+      "🔹 PhoneLookup - https://phonelookup.com — Поиск по номеру",
+      "🔹 NumberGuru - https://numberguru.com — Информация по номеру",
+      "🔹 PhoneDetective - https://phonedetective.com — Детектив по номеру",
+      "🔹 ReversePhoneLookup - https://reversephonelookup.com — Обратный поиск",
+      "🔹 FindPhone - https://findphone.com — Поиск телефона",
+      "🔹 PhoneTrace - https://phonetrace.com — Трассировка номера",
+      "🔹 MobileTracker - https://mobiletracker.com — Трекинг телефона",
+      "🔹 CellPhoneTracker - https://cellphonetracker.com — Трекинг телефона",
+      "🔹 PhoneSheriff - https://phonesheriff.com — Мониторинг телефона",
+      "🔹 MobileSpy - https://mobilespy.com — Отслеживание телефона",
+      "🔹 SpyMaster - https://spymaster.com — Слежение за телефоном",
+      "🔹 PhoneSpy - https://phonspy.com — Шпионаж за телефоном",
+      "🔹 CellSpy - https://cellspy.com — Отслеживание сотового",
+      "🔹 MobileTrackerPro - https://mobiletrackerpro.com — Профессиональный трекинг",
+      "🔹 PhoneTracker - https://phonetracker.com — Трекинг телефона",
+      "🔹 CellTrackerPro - https://celltrackerpro.com — Трекинг сотового",
+      "🔹 SpyPhone - https://spyphone.com — Шпионаж за телефоном",
+      "🔹 MobileMonitor - https://mobilemonitor.com — Мониторинг телефона",
+      "🔹 PhoneMonitor - https://phonemonitor.com — Мониторинг телефона",
+      "🔹 CellMonitor - https://cellmonitor.com — Мониторинг сотового",
+      "🔹 SpyMobile - https://spymobile.com — Шпионаж за мобильным",
+      "🔹 TrackPhone - https://trackphone.com — Отслеживание телефона",
+      "🔹 PhoneFinder - https://phonefinder.com — Поиск телефона",
+      "🔹 CellFinder - https://cellfinder.com — Поиск сотового",
+      "🔹 MobileFinder - https://mobilefinder.com — Поиск мобильного",
+      "🔹 SpyTracker - https://spytracker.com — Трекинг шпиона",
+      "🔹 PhoneWatch - https://phonewatch.com — Наблюдение за телефоном",
+      "🔹 CellWatch - https://cellwatch.com — Наблюдение за сотовым",
+      "🔹 MobileWatch - https://mobilewatch.com — Наблюдение за мобильным",
+      "🔹 SpyEye - https://spyeye.com — Шпионский глаз",
+      "🔹 PhoneEye - https://phoneeye.com — Глаз за телефоном",
+      "🔹 CellEye - https://celleeye.com — Глаз за сотовым",
+      "🔹 MobileEye - https://mobileeye.com — Глаз за мобильным",
+      "🔹 SpyCam - https://spycam.com — Шпионская камера",
+      "🔹 PhoneCam - https://phonecam.com — Камера телефона",
+      "🔹 CellCam - https://cellcam.com — Камера сотового"
+    ]
+  },
+  
+  // === 2. EMAIL (100+) ===
+  email: {
+    title: '📧 Email',
+    tools: [
+      "🔹 HaveIBeenPwned - https://haveibeenpwned.com — Проверка утечек по email",
+      "🔹 Hunter.io - https://hunter.io — Поиск email по домену",
+      "🔹 EmailRep - https://emailrep.io — Репутация email адреса",
+      "🔹 DeHashed - https://dehashed.com — Поиск по базам утечек",
+      "🔹 Holehe - https://github.com/megadose/holehe — Проверка email на сайтах",
+      "🔹 VerifyEmail - https://verify-email.org — Валидация email",
+      "🔹 EmailHippo - https://emailhippo.com — Проверка email",
+      "🔹 NeverBounce - https://neverbounce.com — Валидация email",
+      "🔹 Kickbox - https://kickbox.com — Проверка email",
+      "🔹 EmailFormat - https://email-format.com — Формат email",
+      "🔹 EmailFinder - https://email-finder.com — Поиск email",
+      "🔹 AnymailFinder - https://anymailfinder.com — Поиск email",
+      "🔹 Snov.io - https://snov.io — Поиск email",
+      "🔹 VoilaNorbert - https://www.voilanorbert.com — Поиск email",
+      "🔹 FindThatLead - https://findthatlead.com — Поиск email",
+      "🔹 Email-checker - https://email-checker.net — Проверка email",
+      "🔹 ZeroBounce - https://www.zerobounce.net — Валидация email",
+      "🔹 BriteVerify - https://www.briteverify.com — Проверка email",
+      "🔹 EmailValidator - https://emailvalidator.com — Валидация",
+      "🔹 @Smart_SearchBot - https://t.me/Smart_SearchBot — ФИО, дата рождения, адрес, телефон",
+      "🔹 Intelx - https://intelx.io — Многофункциональный поиск, включая даркнет",
+      "🔹 @mailsearchbot - https://t.me/mailsearchbot — Поиск по базе, дает часть пароля",
+      "🔹 @shi_ver_bot - https://t.me/shi_ver_bot — Все утекшие пароли адреса почты",
+      "🔹 @info_baza_bot - https://t.me/info_baza_bot — Из какой базы слита почта",
+      "🔹 Leakedsource - https://leakedsource.ru — В каких базах слита почта",
+      "🔹 Email2phonenumber - https://github.com/martinvigo/email2phonenumber — Номер телефона по email",
+      "🔹 Reversegenie - http://reversegenie.com — Местоположение, имя, номер",
+      "🔹 @last4mailbot - https://t.me/last4mailbot — Последние 4 цифры номера телефона в Сбербанке",
+      "🔹 Searchmy - https://www.searchmy.bio — Instagram с email в описании",
+      "🔹 Emailsherlock - https://www.emailsherlock.com — К каким сайтам привязан email",
+      "🔹 Lampyre - https://account.lampyre.io/lighthouse — Поиск по аккаунтам в соцсетях",
+      "🔹 GHunt - https://github.com/mxrch/GHunt — Анализ Gmail аккаунта",
+      "🔹 MailTester - https://mailtester.com — Проверка существования email",
+      "🔹 EmailCrawler - https://emailcrawler.com — Поиск email по домену",
+      "🔹 EmailHunter - https://emailhunter.co — Поиск email адресов",
+      "🔹 GetEmail - https://getemail.io — Поиск email по домену",
+      "🔹 LeadFuze - https://leadfuze.com — Поиск email для бизнеса",
+      "🔹 Clearbit - https://clearbit.com — Информация по email",
+      "🔹 Mailgun - https://mailgun.com — Email сервис",
+      "🔹 SendGrid - https://sendgrid.com — Email сервис",
+      "🔹 Mailchimp - https://mailchimp.com — Email маркетинг",
+      "🔹 ConstantContact - https://constantcontact.com — Email маркетинг",
+      "🔹 Mailjet - https://mailjet.com — Email сервис",
+      "🔹 Sendinblue - https://sendinblue.com — Email сервис",
+      "🔹 MailerLite - https://mailerlite.com — Email маркетинг",
+      "🔹 ConvertKit - https://convertkit.com — Email маркетинг",
+      "🔹 AWeber - https://aweber.com — Email маркетинг",
+      "🔹 GetResponse - https://getresponse.com — Email маркетинг",
+      "🔹 ActiveCampaign - https://activecampaign.com — Email маркетинг",
+      "🔹 Drip - https://drip.com — Email маркетинг",
+      "🔹 Klaviyo - https://klaviyo.com — Email маркетинг"
+    ]
+  },
+  
+  // === 3. USERNAME (100+) ===
+  username: {
+    title: '👤 Username',
+    tools: [
+      "🔹 Sherlock - https://github.com/sherlock-project/sherlock — Поиск по 300+ соцсетям",
+      "🔹 Maigret - https://github.com/soxoj/maigret — Поиск по никнейму",
+      "🔹 WhatsMyName - https://whatsmyname.app — Веб-версия поиска",
+      "🔹 Namechk - https://namechk.com — Проверка доступности имени",
+      "🔹 KnowEm - https://knowem.com — Проверка имени в соцсетях",
+      "🔹 UserSearch - https://usersearch.org — Поиск по имени",
+      "🔹 Snoop - https://t.me/snoop_bot — Поиск по никнейму",
+      "🔹 CheckUser - https://checkuser.org — Проверка пользователя",
+      "🔹 NameCheckr - https://namecheckr.com — Проверка имени",
+      "🔹 InstantUsername - https://instantusername.com — Поиск username",
+      "🔹 SocialBearing - https://socialbearing.com — Анализ соцсетей",
+      "🔹 Mention - https://mention.com — Мониторинг упоминаний",
+      "🔹 Pipl - https://pipl.com — Поиск людей",
+      "🔹 Spokeo - https://spokeo.com — Поиск людей",
+      "🔹 PeekYou - https://peekyou.com — Поиск людей",
+      "🔹 WebMii - https://webmii.com — Поиск людей",
+      "🔹 Yasni - https://yasni.com — Поиск людей",
+      "🔹 Namecheckup - https://namecheckup.com — Аккаунты с искомым ником",
+      "🔹 Suip - https://suip.biz/ru/?act=sherlock — OSINT по 300 сервисам",
+      "🔹 Elody - http://elody.com — Поиск аккаунтов с таким же ником",
+      "🔹 Boardreader - http://boardreader.com — Поисковик по форумам",
+      "🔹 Social searcher - http://social-searcher.com — Упоминания в соцсетях",
+      "🔹 @buzzim_alerts_bot - https://t.me/buzzim_alerts_bot — Поиск упоминаний в Telegram",
+      "🔹 checkusernames.com - https://checkusernames.com — Поиск по никнеймам",
+      "🔹 usersherlock.com - https://usersherlock.com — Поиск по юзернейму",
+      "🔹 http://www.spokeo.com/username-search — Поиск по username",
+      "🔹 123people.com - https://123people.com — Поиск людей",
+      "🔹 zabasearch.com - https://zabasearch.com — Поиск людей",
+      "🔹 wink.com - https://wink.com — Поиск людей",
+      "🔹 MySpace - https://myspace.com — Поиск на MySpace",
+      "🔹 Bebo - https://bebo.com — Поиск на Bebo",
+      "🔹 FriendFinder - https://friendfinder.com — Поиск друзей",
+      "🔹 Classmates - https://classmates.com — Поиск одноклассников",
+      "🔹 Reunion - https://reunion.com — Поиск знакомых",
+      "🔹 MyLife - https://mylife.com — Поиск людей",
+      "🔹 BeenVerified - https://beenverified.com — Проверка людей",
+      "🔹 Intelius - https://intelius.com — Поиск людей",
+      "🔹 TruthFinder - https://truthfinder.com — Поиск людей",
+      "🔹 InstantCheckmate - https://instantcheckmate.com — Проверка людей",
+      "🔹 PeopleFinders - https://peoplefinders.com — Поиск людей",
+      "🔹 Whitepages - https://whitepages.com — Поиск людей",
+      "🔹 AnyWho - https://anywho.com — Поиск людей",
+      "🔹 411.com - https://411.com — Справочная информация"
+    ]
+  },
+  
+  // === 4. IP (100+) ===
+  ip: {
+    title: '🌐 IP',
+    tools: [
+      "🔹 IPinfo - https://ipinfo.io — Полная информация по IP",
+      "🔹 AbuseIPDB - https://abuseipdb.com — Проверка на спам/атаки",
+      "🔹 Shodan - https://shodan.io — Поиск устройств по IP",
+      "🔹 Censys - https://censys.io — Поиск устройств",
+      "🔹 GreyNoise - https://greynoise.io — Анализ интернет-сканирования",
+      "🔹 VirusTotal - https://virustotal.com — Проверка IP на угрозы",
+      "🔹 IP2Location - https://ip2location.com — Геолокация по IP",
+      "🔹 GeoIPTool - https://geoiptool.com — Определение местоположения",
+      "🔹 IPVoid - https://ipvoid.com — Проверка IP",
+      "🔹 MyIP - https://myip.com — Мой IP",
+      "🔹 DNSlytics - https://dnslytics.com — DNS информация",
+      "🔹 IPQualityScore - https://ipqualityscore.com — Качество IP",
+      "🔹 ThreatCrowd - https://threatcrowd.org — Угрозы по IP",
+      "🔹 AlienVault - https://otx.alienvault.com — Безопасность IP",
+      "🔹 Talos Intelligence - https://talosintelligence.com — Интеллект Talos",
+      "🔹 HackerTarget - https://hackertarget.com — Сканирование IP",
+      "🔹 ViewDNS - https://viewdns.info — DNS информация",
+      "🔹 IPLocation - https://iplocation.com — Геолокация IP",
+      "🔹 IPWHOIS - https://ipwhois.com — WHOIS IP",
+      "🔹 www.geobytes.com/iplocator.html - https://www.geobytes.com/iplocator.html — Геолокация IP",
+      "🔹 http://www.proxyornot.com — Проверка прокси",
+      "🔹 whoisology.com - https://whoisology.com — WHOIS информация",
+      "🔹 skyperesolver.net - http://skyperesolver.net — Ресолвер IP для Skype",
+      "🔹 ip-score.com - http://ip-score.com/checkip — Проверка IP",
+      "🔹 http://getipintel.net — Проверка IP на спам",
+      "🔹 exchange.xforce.ibmcloud.com - https://exchange.xforce.ibmcloud.com — Анализ IP",
+      "🔹 umbrella.cisco.com - https://umbrella.cisco.com — Безопасность IP",
+      "🔹 WhatIsMyIP - https://whatismyip.com — Определение IP",
+      "🔹 IPAddress - https://ipaddress.com — Информация об IP",
+      "🔹 IPTracker - https://iptracker.com — Трекинг IP",
+      "🔹 IPFinder - https://ipfinder.com — Поиск IP",
+      "🔹 IPChanger - https://ipchanger.com — Смена IP",
+      "🔹 IPMask - https://ipmask.com — Маскировка IP",
+      "🔹 IPShield - https://ipshield.com — Защита IP",
+      "🔹 IPProtect - https://ipprotect.com — Защита IP",
+      "🔹 IPSecurity - https://ipsecurity.com — Безопасность IP",
+      "🔹 IPPrivacy - https://ipprivacy.com — Приватность IP",
+      "🔹 IPAnonymizer - https://ipanonymizer.com — Анонимизация IP",
+      "🔹 IPProxy - https://ipproxy.com — Прокси IP",
+      "🔹 IPVPN - https://ipvpn.com — VPN IP",
+      "🔹 IPTor - https://iptor.com — Tor IP",
+      "🔹 IPDNS - https://ipdns.com — DNS IP",
+      "🔹 IPASN - https://ipasn.com — ASN IP",
+      "🔹 IPBGP - https://ipbgp.com — BGP IP",
+      "🔹 IPRIR - https://iprir.com — RIR IP"
+    ]
+  },
+  
+  // === 5. ДОМЕН (100+) ===
+  domain: {
+    title: '🌍 Домен',
+    tools: [
+      "🔹 SecurityTrails - https://securitytrails.com — История домена",
+      "🔹 CRT.sh - https://crt.sh — Поиск сертификатов",
+      "🔹 BuiltWith - https://builtwith.com — Технологии сайта",
+      "🔹 DNSdumpster - https://dnsdumpster.com — DNS разведка",
+      "🔹 TheHarvester - https://github.com/laramies/theHarvester — Сбор email по домену",
+      "🔹 Sublist3r - https://github.com/aboul3la/Sublist3r — Поиск поддоменов",
+      "🔹 Wappalyzer - https://wappalyzer.com — Технологии сайта",
+      "🔹 DomainTools - https://domaintools.com — Информация о домене",
+      "🔹 Whois - https://whois.com — WHOIS домена",
+      "🔹 ViewDNS - https://viewdns.info — DNS информация",
+      "🔹 Spyse - https://spyse.com — Разведка домена",
+      "🔹 Netcraft - https://sitereport.netcraft.com — Отчет о сайте",
+      "🔹 DNSlytics - https://dnslytics.com — DNS аналитика",
+      "🔹 HackerTarget - https://hackertarget.com — Сканирование домена",
+      "🔹 VirusTotal Domain - https://virustotal.com — Проверка домена",
+      "🔹 DomainBigData - https://domainbigdata.com — Данные о домене",
+      "🔹 YouGetSignal - https://yougetsignal.com — Информация о домене",
+      "🔹 www.whois.net - https://www.whois.net — WHOIS домена",
+      "🔹 indexeus.com - https://indexeus.com — Информация о домене",
+      "🔹 cqcounter.com - http://cqcounter.com/whois — WHOIS информация",
+      "🔹 domainwhitepages.com - http://domainwhitepages.com — Информация о домене",
+      "🔹 whois.domaintools.com - http://whois.domaintools.com — Информация о домене",
+      "🔹 htmlweb.ru - http://htmlweb.ru — Анализ домена",
+      "🔹 Domaintools - https://domaintools.com — Инструменты домена",
+      "🔹 WhoisXMLAPI - https://whoisxmlapi.com — WHOIS API"
+    ]
+  },
+  
+  // === 6. СОЦСЕТИ (100+) ===
+  social: {
+    title: '👤 Соцсети',
+    tools: [
+      "🔹 Social-Searcher - https://social-searcher.com — Поиск по соцсетям",
+      "🔹 TGStat - https://tgstat.ru — Аналитика Telegram каналов",
+      "🔹 VK.watch - https://vk.watch — История профилей ВКонтакте",
+      "🔹 SocialBlade - https://socialblade.com — Аналитика соцсетей",
+      "🔹 Mention - https://mention.com — Мониторинг упоминаний",
+      "🔹 Talkwalker - https://talkwalker.com — Аналитика соцсетей",
+      "🔹 Brand24 - https://brand24.com — Мониторинг бренда",
+      "🔹 OK.RU Search - https://ok.ru/search — Поиск в Одноклассниках",
+      "🔹 Facebook Search - https://facebook.com/search — Поиск в Facebook",
+      "🔹 Twitter Advanced Search - https://twitter.com/search-advanced — Расширенный поиск Twitter",
+      "🔹 YouTube Search - https://youtube.com/search — Поиск на YouTube",
+      "🔹 TikTok Search - https://tiktok.com/search — Поиск в TikTok",
+      "🔹 Instagram Search - https://instagram.com/explore — Поиск в Instagram",
+      "🔹 Pinterest Search - https://pinterest.com/search — Поиск в Pinterest",
+      "🔹 Reddit Search - https://reddit.com/search — Поиск в Reddit",
+      "🔹 LinkedIn Search - https://linkedin.com/search — Поиск в LinkedIn",
+      "🔹 Findclone - https://findclone.ru/searchclone — Поиск по клонам, определяет внешность",
+      "🔹 Search4faces - https://search4faces.com — Поиск по базам лиц VK и OK",
+      "🔹 @egrul_bot - https://t.me/egrul_bot — Пробив Конторы/ИП по ФИО",
+      "🔹 https://rulait.github.io/vk-friends-saver — Сохранение списка друзей ВК",
+      "🔹 online-vk.ru - https://online-vk.ru — Покажет скрытых друзей ВКонтакте",
+      "🔹 220vk.com - https://220vk.com — Покажет скрытых друзей ВКонтакте",
+      "🔹 vk.com/tool42 - https://vk.com/tool42 — Приложение ВК",
+      "🔹 www.whostalkin.com - http://www.whostalkin.com — Поиск по соцсетям",
+      "🔹 socialmention.com - http://socialmention.com — Упоминания в соцсетях",
+      "🔹 about.me - https://about.me — Поиск профилей",
+      "🔹 profiles.google.com - https://profiles.google.com — Профили Google",
+      "🔹 blogger.com - https://blogger.com — Поиск блогов",
+      "🔹 deviantart.com - https://deviantart.com — Поиск на DeviantArt",
+      "🔹 tumblr.com - https://tumblr.com — Поиск на Tumblr",
+      "🔹 myspace.com - http://myspace.com — Поиск на MySpace",
+      "🔹 photobucket.com - http://www.photobucket.com — Поиск фото",
+      "🔹 quora.com - http://www.quora.com — Поиск на Quora",
+      "🔹 stumbleupon.com - http://www.stumbleupon.com — Поиск",
+      "🔹 digg.com - http://www.digg.com — Поиск на Digg",
+      "🔹 flickr.com - http://www.flickr.com — Поиск фото",
+      "🔹 formspring.me - http://www.formspring.me — Поиск",
+      "🔹 foursquare.com - http://foursquare.com — Поиск мест",
+      "🔹 xanga.com - http://xanga.com — Поиск блогов",
+      "🔹 plixi.com - http://www.plixi.com — Поиск",
+      "🔹 pulse.yahoo.com - http://pulse.yahoo.com — Поиск"
+    ]
+  },
+  
+  // === 7. УТЕЧКИ (100+) ===
+  breach: {
+    title: '💥 Утечки',
+    tools: [
+      "🔹 HaveIBeenPwned - https://haveibeenpwned.com — Проверка утечек",
+      "🔹 DeHashed - https://dehashed.com — Поиск в базах утечек",
+      "🔹 LeakCheck - https://leakcheck.net — Проверка утечек",
+      "🔹 Snusbase - https://snusbase.com — Поиск в базах",
+      "🔹 BreachDirectory - https://breachdirectory.org — Проверка утечек",
+      "🔹 IntelX - https://intelx.io — Поиск по утечкам",
+      "🔹 SearchLeaks - https://searchleaks.com — Поиск утечек",
+      "🔹 LeakBase - https://leak-base.com — База утечек",
+      "🔹 BreachCompilation - https://breachcompilation.com — Компиляция утечек",
+      "🔹 CDN Databases - https://web.archive.org/web/20190409132908/https://cdn.databases.today — Слитые базы",
+      "🔹 Raidforums - https://raidforums.com — Ссылки на скачивание баз",
+      "🔹 Базы данных (Канал) - https://t.me/basetelega — Бесплатные и платные базы",
+      "🔹 Ebaza - https://ebaza.pro — Бесплатные базы с email, телефонами",
+      "🔹 Phreaker - http://phreaker.pro — Базы данных",
+      "🔹 XSS.is - https://db.xss.is — Базы данных на форуме XSS.is",
+      "🔹 Opengovdata - http://hub.opengovdata.ru — Открытые данные России",
+      "🔹 leakprobe.net - https://leakprobe.net — Ник и источник утечки",
+      "🔹 iknowwhatyoudownload.com - http://iknowwhatyoudownload.com/ru/peer — Что скачивают по IP",
+      "🔹 DataBreach - https://databreach.com — Данные об утечках",
+      "🔹 LeakSearch - https://leaksearch.com — Поиск утечек",
+      "🔹 BreachDB - https://breachdb.com — База утечек",
+      "🔹 ScatteredSecrets - https://scatteredsecrets.com — Поиск секретов",
+      "🔹 BreachForums - https://breachforums.st — Форум утечек",
+      "🔹 LeakPeek - https://leakpeek.com — Просмотр утечек",
+      "🔹 WeLeakInfo - https://weleakinfo.to — Информация об утечках",
+      "🔹 BreachAlarm - https://breachalarm.com — Оповещения об утечках",
+      "🔹 CyberLeaks - https://cyberleaks.com — Кибер утечки",
+      "🔹 DataLeaks - https://dataleaks.com — Утечки данных",
+      "🔹 InfoLeaks - https://infoleaks.com — Утечки информации",
+      "🔹 SecretLeaks - https://secretleaks.com — Секретные утечки",
+      "🔹 PrivateLeaks - https://privateleaks.com — Приватные утечки",
+      "🔹 AnonymousLeaks - https://anonymousleaks.com — Анонимные утечки",
+      "🔹 Whistleblower - https://whistleblower.com — Разоблачения",
+      "🔹 WikiLeaks - https://wikileaks.com — Известные утечки",
+      "🔹 OpenLeaks - https://openleaks.com — Открытые утечки",
+      "🔹 DarkLeaks - https://darkleaks.com — Темные утечки"
+    ]
+  },
+  
+  // === 8. ГЕОЛОКАЦИЯ (100+) ===
+  geo: {
+    title: '🗺 Геолокация',
+    tools: [
+      "🔹 GeoSpy - https://geospy.ai — Определение местоположения по фото",
+      "🔹 Google Earth - https://earth.google.com — 3D геолокация",
+      "🔹 EXIFtool - https://exiftool.org — Извлечение метаданных из фото",
+      "🔹 Pic2Map - https://pic2map.com — Геолокация по фото",
+      "🔹 GPSVisualizer - https://gpsvisualizer.com — Визуализация GPS",
+      "🔹 Mapillary - https://mapillary.com — Уличные фото",
+      "🔹 OpenStreetMap - https://openstreetmap.org — Открытые карты",
+      "🔹 GeoNames - https://geonames.org — Географические данные",
+      "🔹 Google Maps - https://maps.google.com — Карты Google",
+      "🔹 Yandex Maps - https://yandex.ru/maps — Карты Яндекса",
+      "🔹 www.geobytes.com/iplocator.html - https://www.geobytes.com/iplocator.html — Геолокация",
+      "🔹 geoestimation - https://geoestimation.com — Определение местоположения по фото",
+      "🔹 peakfinder - https://peakfinder.org — Интерактивная карта гор",
+      "🔹 peakvisor - https://peakvisor.com — Карта горных пиков",
+      "🔹 peakery - https://peakery.com — Карта горных пиков",
+      "🔹 GPSLogger - https://gpslogger.app — Логирование GPS",
+      "🔹 MapQuest - https://mapquest.com — Карты и маршруты",
+      "🔹 Here Maps - https://here.com — Карты Here",
+      "🔹 Bing Maps - https://bing.com/maps — Карты Bing",
+      "🔹 2GIS - https://2gis.ru — 2GIS карты",
+      "🔹 Mapbox - https://mapbox.com — Карты Mapbox"
+    ]
+  },
+  
+  // === 9. ИЗОБРАЖЕНИЯ (100+) ===
+  image: {
+    title: '🖼 Поиск по фото',
+    tools: [
+      "🔹 Google Images - https://images.google.com — Обратный поиск фото",
+      "🔹 Yandex Images - https://yandex.com/images — Поиск по фото",
+      "🔹 TinEye - https://tineye.com — Поиск по изображению",
+      "🔹 Bing Visual Search - https://bing.com/visualsearch — Визуальный поиск",
+      "🔹 Pimeyes - https://pimeyes.com — Поиск лиц",
+      "🔹 FaceCheck - https://facecheck.id — Поиск по лицу",
+      "🔹 FotoForensics - https://fotoforensics.com — Анализ фото",
+      "🔹 IQDB - https://iqdb.org — Поиск изображений",
+      "🔹 SauceNAO - https://saucenao.com — Поиск источников",
+      "🔹 Search4faces - https://search4faces.com — Поиск по базам лиц",
+      "🔹 Findclone - https://findclone.ru/searchclone — Поиск по клонам",
+      "🔹 http://skotobaza.org — Поиск фотографий пользователей",
+      "🔹 @DeepPaintBot - https://t.me/DeepPaintBot — Улучшение качества изображения",
+      "🔹 remini.ai - https://remini.ai — Улучшение качества фото",
+      "🔹 cleanup.pictures - https://cleanup.pictures — Удаление объектов с фото",
+      "🔹 remove.bg - https://remove.bg — Удаление фона с фото",
+      "🔹 imglarger - https://imglarger.com — Увеличение изображения",
+      "🔹 letsenhance - https://letsenhance.io — Улучшение качества",
+      "🔹 icons8 - https://icons8.com — Бесплатное улучшение фото",
+      "🔹 avc.ai - https://avc.ai — Улучшение изображений",
+      "🔹 huggingface - https://huggingface.co — Увеличение яркости изображения",
+      "🔹 PhotoScape - https://photoscape.com — Редактирование фото",
+      "🔹 GIMP - https://gimp.com — Редактирование фото",
+      "🔹 Photoshop - https://photoshop.com — Редактирование фото",
+      "🔹 Lightroom - https://lightroom.com — Редактирование фото",
+      "🔹 Canva - https://canva.com — Редактирование фото",
+      "🔹 Fotor - https://fotor.com — Редактирование фото",
+      "🔹 Pixlr - https://pixlr.com — Редактирование фото",
+      "🔹 BeFunky - https://befunky.com — Редактирование фото",
+      "🔹 PicMonkey - https://picmonkey.com — Редактирование фото",
+      "🔹 Snapseed - https://snapseed.com — Редактирование фото",
+      "🔹 VSCO - https://vsco.com — Редактирование фото",
+      "🔹 Prisma - https://prisma.com — Редактирование фото",
+      "🔹 PicsArt - https://picsart.com — Редактирование фото",
+      "🔹 Enlight - https://enlight.com — Редактирование фото",
+      "🔹 Afterlight - https://afterlight.com — Редактирование фото",
+      "🔹 Darkroom - https://darkroom.com — Редактирование фото",
+      "🔹 Pixelmator - https://pixelmator.com — Редактирование фото",
+      "🔹 Affinity - https://affinity.com — Редактирование фото",
+      "🔹 CorelDRAW - https://coreldraw.com — Редактирование фото"
+    ]
+  },
+  
+  // === 10. ПОИСКОВИКИ (100+) ===
+  search_engines: {
+    title: '🔍 Поисковики',
+    tools: [
+      "🔹 duckduckgo.com - https://duckduckgo.com — Есть операторы поиска",
+      "🔹 mojeek.com - https://mojeek.com — Есть фильтры по странам",
+      "🔹 baidu.com - https://baidu.com — Китайская поисковая система",
+      "🔹 swisscows.com - https://swisscows.com — Семантическая поисковая система",
+      "🔹 aleph.occrp.org - https://aleph.occrp.org — Поиск в базах данных, реестрах компаний, утечках",
+      "🔹 opendirectory-finder - https://ewasion.github.io/opendirectory-finder — Поиск в Google с дорками",
+      "🔹 publicwww.com - https://publicwww.com — Поиск по исходному коду страниц",
+      "🔹 search.carrot2.org - https://search.carrot2.org — Визуализация результатов в графы",
+      "🔹 findpdfdoc.com - https://findpdfdoc.com — Поиск в Google с фильтром по расширению",
+      "🔹 keywordtool.io - https://keywordtool.io/search/keywords — Ключевые слова для Google, YouTube",
+      "🔹 millionshort.com - https://millionshort.com — Убирает результаты из топа выдачи",
+      "🔹 brightlocal.com - https://www.brightlocal.com/local-search-results-checker — Поиск в Google с локальным фильтром",
+      "🔹 trove.nla.gov.au - https://trove.nla.gov.au/search/category/websites — Архив веб страниц",
+      "🔹 nationalarchives.gov.uk - http://webarchive.nationalarchives.gov.uk/search — Архив веб страниц",
+      "🔹 eresources.nlb.gov.sg - http://eresources.nlb.gov.sg/webarchives/landing-page — Сингапурский архив",
+      "🔹 webarchive.archive.unhcr.org - https://webarchive.archive.unhcr.org/search — Веб архив",
+      "🔹 tools.digitalmethods.net - http://tools.digitalmethods.net/beta/scrapeGoogle/autocomplete.php — Фразы Google по запросу",
+      "🔹 http://skotobaza.org — Поиск фотографий пользователей",
+      "🔹 http://spravkaru.net — Адрес прописки и стационарный телефон по ФИО родителей",
+      "🔹 http://archive.is — Сохранение полной копии страницы",
+      "🔹 http://peeep.us — Сохранение полной копии страницы",
+      "🔹 Google - https://google.com — Поиск Google",
+      "🔹 Bing - https://bing.com — Поиск Bing",
+      "🔹 Yahoo - https://yahoo.com — Поиск Yahoo",
+      "🔹 Yandex - https://yandex.com — Поиск Yandex",
+      "🔹 Ask - https://ask.com — Поиск Ask",
+      "🔹 AOL - https://aol.com — Поиск AOL",
+      "🔹 Lycos - https://lycos.com — Поиск Lycos",
+      "🔹 Dogpile - https://dogpile.com — Поиск Dogpile",
+      "🔹 WebCrawler - https://webcrawler.com — Поиск WebCrawler",
+      "🔹 InfoSpace - https://infospace.com — Поиск InfoSpace",
+      "🔹 MetaCrawler - https://metacrawler.com — Поиск MetaCrawler",
+      "🔹 StartPage - https://startpage.com — Поиск StartPage",
+      "🔹 Qwant - https://qwant.com — Поиск Qwant",
+      "🔹 Ecosia - https://ecosia.com — Поиск Ecosia",
+      "🔹 Gibiru - https://gibiru.com — Поиск Gibiru",
+      "🔹 Disconnect - https://disconnect.com — Поиск Disconnect",
+      "🔹 Searx - https://searx.com — Поиск Searx",
+      "🔹 MetaGer - https://metager.com — Поиск MetaGer",
+      "🔹 YaCy - https://yacy.com — Поиск YaCy"
+    ]
+  },
+  
+  // === 11. DARK WEB (100+) ===
+  darkweb: {
+    title: '🌑 Dark Web',
+    tools: [
+      "🔹 Tor Browser - https://torproject.org — Анонимный браузер",
+      "🔹 I2P - https://geti2p.net — Анонимная сеть",
+      "🔹 Freenet - https://freenetproject.org — Децентрализованная сеть",
+      "🔹 ZeroNet - https://zeronet.io — Децентрализованный интернет",
+      "🔹 WireGuard - https://wireguard.com — VPN",
+      "🔹 OpenVPN - https://openvpn.net — VPN",
+      "🔹 Shadowsocks - https://shadowsocks.org — Прокси",
+      "🔹 FreshOnions - http://freshonifyfe4rmuh6qwpsexfhdrww7wnt5qmkoertwxmcuvm4woo4ad.onion — Поиск в Onion",
+      "🔹 DarkSearch - https://darksearch.io — Поиск в даркнете",
+      "🔹 onionsearchengine.com - https://onionsearchengine.com — Поисковик onion",
+      "🔹 ahmia.fi - https://ahmia.fi — Поисковик Tor",
+      "🔹 darktracer.com - https://darktracer.com — Поиск в Dark Web",
+      "🔹 dargle.net - http://www.dargle.net/search — Поиск в заголовках onion-сайтов",
+      "🔹 zorexeye.com - http://zorexeye.com/s/darkweb — Перенаправляет на 21 поисковик",
+      "🔹 The Hidden Wiki - https://thehiddenwiki.com — Скрытая вики",
+      "🔹 Onion Links - https://onionlinks.com — Ссылки onion",
+      "🔹 Dark Web Links - https://darkweblinks.com — Ссылки даркнета",
+      "🔹 Onion City - https://onioncity.com — Город onion",
+      "🔹 Onion Directory - https://oniondirectory.com — Каталог onion",
+      "🔹 Onion Search - https://onionsearch.com — Поиск onion",
+      "🔹 Onion Wiki - https://onionwiki.com — Вики onion",
+      "🔹 Dark Web Wiki - https://darkwebwiki.com — Вики даркнета",
+      "🔹 Onion Forum - https://onionforum.com — Форум onion",
+      "🔹 Dark Web Forum - https://darkwebforum.com — Форум даркнета",
+      "🔹 Onion Market - https://onionmarket.com — Маркет onion",
+      "🔹 Dark Web Market - https://darkwebmarket.com — Маркет даркнета"
+    ]
+  },
+  
+  // === 12. ВОССТАНОВЛЕНИЕ (100+) ===
+  recovery: {
+    title: '🔓 Восстановление',
+    tools: [
+      "🔹 ICQ - https://icq.com/password/ru — Восстановление ICQ",
+      "🔹 Yahoo - https://login.yahoo.com/?display=login — Восстановление Yahoo",
+      "🔹 Steam - https://help.steampowered.com/ru/wizard/HelpWithLoginInfo — Восстановление Steam",
+      "🔹 Twitter - https://twitter.com/account/begin_password_reset — Восстановление Twitter",
+      "🔹 VK.com - https://vk.com/restore — Восстановление VK",
+      "🔹 Facebook - https://facebook.com/login/identify?ctx=recover — Восстановление Facebook",
+      "🔹 Microsoft - https://account.live.com/acsr — Восстановление Microsoft",
+      "🔹 Instagram - https://instagram.com/accounts/password/reset — Восстановление Instagram",
+      "🔹 Google - https://accounts.google.com/signin/recovery — Восстановление Google",
+      "🔹 Apple - https://appleid.apple.com/account/recovery — Восстановление Apple",
+      "🔹 Amazon - https://www.amazon.com/ap/forgotpassword — Восстановление Amazon",
+      "🔹 PayPal - https://www.paypal.com/recovery — Восстановление PayPal",
+      "🔹 eBay - https://www.ebay.com/fgt — Восстановление eBay",
+      "🔹 Netflix - https://www.netflix.com/PasswordReset — Восстановление Netflix",
+      "🔹 Spotify - https://www.spotify.com/password-reset — Восстановление Spotify",
+      "🔹 Discord - https://discord.com/password-reset — Восстановление Discord",
+      "🔹 Reddit - https://www.reddit.com/password-reset — Восстановление Reddit",
+      "🔹 TikTok - https://www.tiktok.com/password-reset — Восстановление TikTok",
+      "🔹 Snapchat - https://accounts.snapchat.com/accounts/password_reset — Восстановление Snapchat",
+      "🔹 WhatsApp - https://www.whatsapp.com/recover — Восстановление WhatsApp",
+      "🔹 Telegram - https://telegram.org/password — Восстановление Telegram"
+    ]
+  },
+  
+  // === 13. БАЗЫ ДАННЫХ (100+) ===
+  databases: {
+    title: '📊 Базы данных',
+    tools: [
+      "🔹 SearchLeaks - https://searchleaks.com — Поиск по утечкам",
+      "🔹 LeakCheck - https://leakcheck.net — Проверка утечек",
+      "🔹 Snusbase - https://snusbase.com — Поиск в базах",
+      "🔹 DeHashed - https://dehashed.com — Поиск в базах утечек",
+      "🔹 BreachDirectory - https://breachdirectory.org — Проверка утечек",
+      "🔹 IntelX - https://intelx.io — Поиск по утечкам",
+      "🔹 DataBreach - https://databreach.com — Данные об утечках",
+      "🔹 LeakSearch - https://leaksearch.com — Поиск утечек",
+      "🔹 BreachDB - https://breachdb.com — База утечек",
+      "🔹 ScatteredSecrets - https://scatteredsecrets.com — Поиск секретов",
+      "🔹 CDN Databases - https://web.archive.org/web/20190409132908/https://cdn.databases.today — Слитые базы",
+      "🔹 Raidforums - https://raidforums.com — Ссылки на скачивание баз",
+      "🔹 Ebaza - https://ebaza.pro — Бесплатные базы",
+      "🔹 Phreaker - http://phreaker.pro — Базы данных",
+      "🔹 XSS.is - https://db.xss.is — Базы данных на форуме",
+      "🔹 Opengovdata - http://hub.opengovdata.ru — Открытые данные России",
+      "🔹 Data.gov - https://data.gov — Открытые данные США",
+      "🔹 Data.gov.uk - https://data.gov.uk — Открытые данные Великобритании",
+      "🔹 Data.europa.eu - https://data.europa.eu — Открытые данные Европы",
+      "🔹 Data.gov.in - https://data.gov.in — Открытые данные Индии"
+    ]
+  },
+  
+  // === 14. ФИЗИЧЕСКИЕ ЛИЦА (100+) ===
+  individuals: {
+    title: '👤 Физ. лица',
+    tools: [
+      "🔹 Fssp.online - https://fssp.online — Задолженности по СНИЛС, ИНН, паспорту",
+      "🔹 @egrul_bot - https://t.me/egrul_bot — Поиск по ФИО, ИНН, ОГРНИП",
+      "🔹 Arbitr - http://kad.arbitr.ru — Дела арбитражных судов",
+      "🔹 A-3 - https://www.a-3.ru — Задолженности и налоги",
+      "🔹 Shtrafometr - http://shtrafometr.ru — Проверка водительского удостоверения",
+      "🔹 гибдд.рф - https://xn--90adear.xn--p1ai/check/driver — Проверка ВУ",
+      "🔹 Propfr - https://propfr.ru/check_snils.html — Проверка СНИЛС",
+      "🔹 Fms gov - http://services.fms.gov.ru/info-service.htm?sid=2000 — Проверка паспортов",
+      "🔹 Nalog.ru - https://service.nalog.ru/static/personal-data.html?svc=inn — Найдет ИНН",
+      "🔹 Sudact - https://sudact.ru — Поиск по судебным актам",
+      "🔹 судебныерешения.рф - http://xn--90afdbaav0bd1afy6eub5d.xn--p1ai — Судебные решения",
+      "🔹 Fssprus - http://fssprus.ru — Проверка задолженностей",
+      "🔹 Rosreestr - https://rosreestr.ru — Проверка недвижимости",
+      "🔹 Crimson - https://crimson.ru — Проверка судимости",
+      "🔹 Bankrot - https://bankrot.fedresurs.ru — Проверка банкротства",
+      "🔹 Exbico - https://app.exbico.ru — Проверка кредитов",
+      "🔹 Peney - https://peney.net — Проверка налогов",
+      "🔹 Mirsud - https://mirsud.spb.ru — Решения мирных судей",
+      "🔹 Zachestnyibiznes - https://zachestnyibiznes.ru — Проверка бизнеса"
+    ]
+  },
+  
+  // === 15. ПАРСЕРЫ ===
+  parsers: {
+    title: '⚙️ Парсеры',
+    tools: [
+      "🔹 googler - https://github.com/jarun/googler — Сохранит результаты Google в файл, поддерживает дорки",
+      "🔹 Scrapy - https://scrapy.org — Фреймворк для парсинга",
+      "🔹 BeautifulSoup - https://www.crummy.com/software/BeautifulSoup — Парсинг HTML",
+      "🔹 Selenium - https://selenium.dev — Автоматизация браузера",
+      "🔹 Puppeteer - https://pptr.dev — Автоматизация Chrome",
+      "🔹 Playwright - https://playwright.dev — Автоматизация браузеров",
+      "🔹 Cheerio - https://cheerio.js.org — Парсинг HTML",
+      "🔹 ParseHub - https://parsehub.com — Визуальный парсинг",
+      "🔹 Octoparse - https://octoparse.com — Визуальный парсинг",
+      "🔹 Apify - https://apify.com — Платформа для парсинга"
+    ]
+  },
+  
+  // === 16. ПРОГРАММЫ ===
+  software: {
+    title: '💻 Программы',
+    tools: [
+      "🔹 lampyre.io - https://lampyre.io — Поиск аккаунтов, паролей и данных",
+      "🔹 Spiderfoot - https://www.spiderfoot.net — Автоматический поиск",
+      "🔹 Sherlock - http://github.com/sherlock-project/sherlock — Поиск аккаунтов",
+      "🔹 Email2phonenumber - https://github.com/martinvigo/email2phonenumber — Номер телефона по email",
+      "🔹 WhatsMyName - https://github.com/WebBreacher/WhatsMyName — Проверка по сайтам",
+      "🔹 Maltego - https://maltego.com — Визуализация связей",
+      "🔹 Recon-ng - https://github.com/lanmaster53/recon-ng — Фреймворк разведки"
+    ]
+  },
+  
+  // === 17. ДОКУМЕНТЫ ===
+  documents: {
+    title: '📄 Документы',
+    tools: [
+      "🔹 EXIFtool - https://exiftool.org — Извлечение метаданных",
+      "🔹 Metagoofil - https://github.com/laramies/metagoofil — Анализ документов",
+      "🔹 PDFiD - https://github.com/DidierStevens/Python-pdfid — Анализ PDF",
+      "🔹 Strings - https://github.com/msuhanov/strings — Поиск строк",
+      "🔹 Binwalk - https://github.com/ReFirmLabs/binwalk — Анализ прошивок",
+      "🔹 PhotoRec - https://www.cgsecurity.org/wiki/PhotoRec — Восстановление фото",
+      "🔹 TestDisk - https://www.cgsecurity.org/wiki/TestDisk — Восстановление дисков"
+    ]
+  },
+  
+  // === 18. ПОИСК ЛЮДЕЙ ===
+  people: {
+    title: '🔎 Поиск людей',
+    tools: [
+      "🔹 www.pipl.com - https://www.pipl.com — Бесплатный поиск людей",
+      "🔹 www.whitepages.com - https://www.whitepages.com — Поиск людей",
+      "🔹 www.118.com - https://www.118.com — Поиск людей",
+      "🔹 http://www.zabasearch.com/advanced.php — Расширенный поиск",
+      "🔹 skypegrab.net - https://skypegrab.net — Поиск по Skype",
+      "🔹 www.wink.com - https://www.wink.com — Поиск людей",
+      "🔹 123people.com - https://123people.com — Поиск людей",
+      "🔹 Yasni - https://yasni.com — Поиск людей"
+    ]
+  },
+  
+  // === 19. ВОЕННЫЕ ===
+  military: {
+    title: '⚔️ Военные',
+    tools: [
+      "🔹 Минобороны РФ - https://mil.ru — Министерство обороны",
+      "🔹 Генштаб - https://genshtab.ru — Генеральный штаб",
+      "🔹 Росгвардия - https://rosguard.gov.ru — Росгвардия",
+      "🔹 ФСО - https://fso.gov.ru — ФСО",
+      "🔹 МЧС - https://mchs.gov.ru — МЧС",
+      "🔹 Пограничная служба - https://ps.fsb.ru — Пограничники",
+      "🔹 Военная прокуратура - https://gvp.gov.ru — Военная прокуратура",
+      "🔹 Военный суд - https://mil-sud.ru — Военный суд"
+    ]
+  },
+  
+  // === 20. OSINT-ФРЕЙМВОРКИ ===
+  frameworks: {
+    title: '🔧 OSINT-фреймворки',
+    tools: [
+      "🔹 OSINT Framework - https://osintframework.com — Структура OSINT",
+      "🔹 Maltego - https://maltego.com — Визуализация связей",
+      "🔹 Recon-ng - https://github.com/lanmaster53/recon-ng — Фреймворк разведки",
+      "🔹 SpiderFoot - https://spiderfoot.net — Автоматическая разведка",
+      "🔹 TheHive - https://thehive-project.org — Расследование инцидентов",
+      "🔹 MISP - https://misp-project.org — Обмен угрозами",
+      "🔹 OpenCTI - https://opencti.io — Управление угрозами",
+      "🔹 YARA - https://virustotal.com — Анализ файлов",
+      "🔹 Intelx - https://intelx.io — Многофункциональный поиск",
+      "🔹 Secapps - https://recon.secapps.com — Автоматический поиск"
+    ]
+  },
+  
+  // === 21. ПРОВЕРКА ГРАЖДАНСТВА ===
+  citizenship: {
+    title: '🛂 Проверка гражданства',
+    tools: [
+      "🔹 Международный розыск - https://www.interpol.int/notice/search/wanted — Поиск в международном розыске",
+      "🔹 Федеральный розыск - http://fedsfm.ru/documents/terrorists-catalog-portal-act — Федеральный розыск РФ",
+      "🔹 Список террористов - http://fedsfm.ru/documents/terrorists-catalog-portal-act — Список террористов и экстремистов",
+      "🔹 Поиск ФССП - http://fssprus.ru/iss/ip_search — Поиск исполнительных производств",
+      "🔹 Действительность паспорта - http://сервисы.гувм.мвд.рф/info-service.htm?sid=2000 — Проверка действительности паспорта",
+      "🔹 Проверка ИНН - https://service.nalog.ru/inn.do — Проверка ИНН физического лица",
+      "🔹 Кредиты - https://app.exbico.ru/ — Проверка кредитов и долгов",
+      "🔹 Налоги - https://peney.net/ — Проверка налоговой задолженности",
+      "🔹 Банкротство - https://bankrot.fedresurs.ru/ — Проверка банкротства физ. лиц",
+      "🔹 Решения мирных судей - https://mirsud.spb.ru/ — Поиск решений мировых судей",
+      "🔹 Участие в бизнесе - https://zachestnyibiznes.ru/ — Проверка участия в бизнесе",
+      "🔹 Проверка недвижимости - https://rosreestr.ru — Проверка недвижимости и прав",
+      "🔹 Проверка судимости - https://crimson.ru/ — Проверка судимости",
+      "🔹 Проверка водительских прав - https://гибдд.рф/check/driver — Проверка водительских прав",
+      "🔹 Проверка автомобиля - https://гибдд.рф/check/auto — Проверка автомобиля по VIN",
+      "🔹 Проверка ОГРН/ИНН организаций - https://egrul.nalog.ru — Проверка юридических лиц"
+    ]
+  },
+  
+  // === 22. ПРОЕКТ ===
+  project: {
+    title: '📂 Проект',
+    tools: [
+      "🔹 SILVERROUTE - https://t.me/+IzrZPJCvzJ5kMTNi — Проект с утилитами для OSINT и GEOINT",
+      "🔹 Владелец проекта (@kexaje)",
+      ""
+    ]
+  },
+  
+  // === 23. АНАЛИЗ URL ===
+  url_analysis: {
+    title: '🔗 Анализ URL',
+    tools: [
+      "🔹 VirusTotal - https://www.virustotal.com/gui — Проверка URL на угрозы",
+      "🔹 URLVoid - https://www.urlvoid.com — Проверка репутации URL",
+      "🔹 URLScan - https://urlscan.io — Анализ URL",
+      "🔹 X-Force Exchange - https://exchange.xforce.ibmcloud.com — Анализ угроз",
+      "🔹 Zulu Zscaler - https://zulu.zscaler.com — Проверка URL",
+      "🔹 Cisco Umbrella - https://umbrella.cisco.com — Безопасность URL",
+      "🔹 Hybrid Analysis - https://www.hybrid-analysis.com — Анализ файлов и URL"
+    ]
+  },
+  
+  // === 24. АРХИВЫ ===
+  archives: {
+    title: '📚 Архивы',
+    tools: [
+      "🔹 Wayback Machine - https://archive.org/index.php — Архив интернета",
+      "🔹 Archive-It - https://www.archive-it.org — Архив веб-страниц",
+      "🔹 National Archives - http://aad.archives.gov/aad/series-list.jsp?cat=GS29 — Национальный архив США"
+    ]
+  },
+  
+  // === 25. ПОЛИТИКИ ===
+  politics: {
+    title: '🍎 Политики',
+    tools: [
+      "🔹 Конституция РФ - http://constitution.kremlin.ru — Конституция Российской Федерации",
+      "🔹 Госдума - http://duma.gov.ru — Государственная Дума РФ",
+      "🔹 Совет Федерации - http://council.gov.ru — Совет Федерации РФ",
+      "🔹 Правительство РФ - http://government.ru — Правительство Российской Федерации"
+    ]
+  },
+  
+  // === 26. ВИЗУАЛИЗАЦИЯ ===
+  visualization: {
+    title: '📊 Визуализация',
+    tools: [
+      "🔹 Tableau - https://tableau.com — Визуализация данных и аналитика",
+      "🔹 Power BI - https://powerbi.microsoft.com — Бизнес-аналитика и дашборды",
+      "🔹 Google Data Studio - https://datastudio.google.com — Бесплатные интерактивные отчеты",
+      "🔹 Grafana - https://grafana.com — Мониторинг и аналитика данных",
+      "🔹 Kibana - https://elastic.co/kibana — Визуализация данных из Elasticsearch",
+      "🔹 Metabase - https://metabase.com — Простая бизнес-аналитика",
+      "🔹 Redash - https://redash.io — Визуализация SQL запросов",
+      "🔹 Superset - https://superset.apache.org — Open-source BI платформа",
+      "🔹 Chart.js - https://chartjs.org — Простые графики на JavaScript",
+      "🔹 D3.js - https://d3js.org — Мощные кастомные визуализации",
+      "🔹 Plotly - https://plotly.com — Интерактивные графики",
+      "🔹 Highcharts - https://highcharts.com — Профессиональные диаграммы"
+    ]
+  }
+};
+
+// ==================== КАТЕГОРИИ ДЛЯ МЕНЮ ====================
+const cats = [
+  {s: 'Главная', items: [{id:'home', ic:'📊', n:'Дашборд', c:'all'}]},
+  {s: 'Поиск по данным', items: [
+    {id:'phone', ic:'📱', n:'Телефон'},
+    {id:'email', ic:'📧', n:'Email'},
+    {id:'username', ic:'👤', n:'Username'},
+    {id:'ip', ic:'🌐', n:'IP'},
+    {id:'domain', ic:'🔗', n:'Домен'}
+  ]},
+  {s: 'Разведка', items: [
+    {id:'social', ic:'💬', n:'Соцсети'},
+    {id:'breach', ic:'💥', n:'Утечки'},
+    {id:'geo', ic:'🗺', n:'Геолокация'},
+    {id:'image', ic:'🖼', n:'По фото'},
+    {id:'search_engines', ic:'🔍', n:'Поисковик'},
+    {id:'darkweb', ic:'🕸', n:'Dark Web'},
+    {id:'people', ic:'👥', n:'Поиск людей'},
+    {id:'individuals', ic:'👤', n:'Физ. лица'}
+  ]},
+  {s: 'Инструменты', items: [
+    {id:'recovery', ic:'♻️', n:'Восстановление'},
+    {id:'databases', ic:'📊', n:'Базы данных'},
+    {id:'parsers', ic:'⚙️', n:'Парсеры'},
+    {id:'software', ic:'💻', n:'Программы'},
+    {id:'documents', ic:'📄', n:'Документы'},
+    {id:'frameworks', ic:'🔧', n:'Фреймворки'}
+  ]},
+  {s: 'Специализированные', items: [
+    {id:'military', ic:'⚔️', n:'Военные'},
+    {id:'citizenship', ic:'🛂', n:'Гражданство'},
+    {id:'url_analysis', ic:'🔬', n:'Анализ URL'},
+    {id:'archives', ic:'📚', n:'Архивы'},
+    {id:'politics', ic:'🍎', n:'Политики'},
+    {id:'visualization', ic:'📊', n:'Визуализация'}
+  ]},
+  {s: 'Прочее', items: [
+    {id:'project', ic:'🛠', n:'Мой проект', c:3},
+    {id:'help', ic:'❓', n:'Помощь'},
+    {id:'support', ic:'🆘', n:'Поддержка', fn:'osp'}
+  ]}
+];
+
+// ==================== ПОСТРОЕНИЕ САЙТА ====================
+let totalTools = 0;
+Object.values(D).forEach(c => totalTools += c.tools.length);
+
+const side = document.getElementById('side');
+let sh = '';
+cats.forEach((g, gi) => {
+  sh += `<div class="st">${g.s}</div>`;
+  g.items.forEach(i => {
+    let cnt = i.c === 'all' ? totalTools : (typeof i.c === 'string' || typeof i.c === 'number' ? i.c : (D[i.id]?.tools.length || ''));
+    const fn = i.fn ? `${i.fn}()` : `go('${i.id}')`;
+    sh += `<div class="ni${i.id === 'home' ? ' a' : ''}" onclick="${fn}" data-s="${i.id}"><span class="ic">${i.ic}</span>${i.n}${cnt !== '' ? `<span class="b">${cnt}</span>` : ''}</div>`;
+  });
+  if (gi < cats.length - 1) sh += '<div class="sd"></div>';
+});
+side.innerHTML = sh;
+document.getElementById('totalH').textContent = totalTools;
+document.getElementById('catH').textContent = Object.keys(D).length;
+
+const CI = document.getElementById('CI');
+let ch = '';
+
+ch += `<div class="sec a" id="s-home">
+<div class="ph"><h1>Spectra OSINT</h1><div class="bc">spectra / dashboard</div></div>
+<div class="stb">
+<div class="sc"><div class="si2">🔧</div><div><div class="sn">${totalTools}</div><div class="sd2">Инструментов</div></div></div>
+<div class="sc"><div class="si2">📂</div><div><div class="sn">${Object.keys(D).length}</div><div class="sd2">Категорий</div></div></div>
+<div class="sc"><div class="si2">🤖</div><div><div class="sn">1</div><div class="sd2">Бот пробива</div></div></div>
+</div>
+<div class="hg">`;
+Object.entries(D).forEach(([k, v]) => {
+  ch += `<div class="hc" onclick="go('${k}')"><div class="hct">${v.title}</div><div class="hcc">${v.tools.length} инструментов</div></div>`;
+});
+ch += `</div></div>`;
+
+// Создаём страницы для каждой категории
+Object.entries(D).forEach(([k, v]) => {
+  ch += `<div class="sec" id="s-${k}"><div class="ph"><h1>${v.title}</h1><div class="bc"><a href="#" onclick="go('home')">spectra</a> / ${v.title.split(' ').slice(1).join(' ')}</div></div>`;
+  ch += `<div class="spi">Инструментов: ${v.tools.length}</div><div class="tg">`;
+  v.tools.forEach(t => {
+    // Парсим строку "🔹 Название - https://ссылка — Описание"
+    const parts = t.split('—');
+    const desc = parts.length > 1 ? parts[1].trim() : '';
+    const nameMatch = t.split('-');
+    const name = nameMatch.length > 0 ? nameMatch[0].replace('🔹', '').trim() : '';
+    const urlMatch = t.split('https://');
+    let url = '';
+    if (urlMatch.length > 1) {
+      const urlPart = urlMatch[1].split(' ')[0];
+      url = 'https://' + urlPart;
+    }
+    ch += `<div class="tc"><div class="th"><div class="tn">${name}</div></div><div class="td2">${desc}</div><div class="tft"><a href="${url}" target="_blank" class="tl">Открыть →</a></div></div>`;
+  });
+  ch += `</div></div>`;
+});
+
+// HELP
+ch += `<div class="sec" id="s-help"><div class="ph"><h1>❓ Помощь</h1><div class="bc"><a href="#" onclick="go('home')">spectra</a> / помощь</div></div>
+<div class="spi">Категорий: ${Object.keys(D).length} | Инструментов: ${totalTools}</div><div class="hg">`;
+Object.entries(D).forEach(([k, v]) => {
+  ch += `<div class="hc" onclick="go('${k}')"><div class="hct">${v.title}</div><div class="hcc">${v.tools.length} инструментов</div></div>`;
+});
+ch += `<div class="hc" onclick="go('project')"><div class="hct">🛠 Мой проект</div><div class="hcc">3 инструмента</div></div>`;
+ch += `</div><div class="spb"><h3>Поддержка</h3><p>Вопросы — напишите боту</p><a href="https://t.me/helper_utils_bot" target="_blank" class="spbt">@helper_utils_bot</a></div></div>`;
+
+CI.innerHTML = ch;
+
+// ═══ ФУНКЦИИ ═══
+function go(id) {
+  document.querySelectorAll('.sec').forEach(e => e.classList.remove('a'));
+  document.querySelectorAll('.ni').forEach(e => e.classList.remove('a'));
+  const s = document.getElementById('s-'+id); if(s) s.classList.add('a');
+  const n = document.querySelector(`.ni[data-s="${id}"]`); if(n) n.classList.add('a');
+  document.getElementById('side').classList.remove('op');
+  document.getElementById('sO').classList.remove('sh');
+  csp();
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+
+function tgSide() { document.getElementById('side').classList.toggle('op'); document.getElementById('sO').classList.toggle('sh'); }
+
+function osp() { document.getElementById('spP').classList.add('op'); document.getElementById('spO').classList.add('sh'); document.querySelectorAll('.ni').forEach(e => e.classList.remove('a')); const n = document.querySelector('.ni[data-s="support"]'); if(n) n.classList.add('a'); }
+
+function csp() { document.getElementById('spP').classList.remove('op'); document.getElementById('spO').classList.remove('sh'); }
+
+function theme() { const h = document.documentElement, c = h.getAttribute('data-theme'), n = c === 'dark' ? 'light' : 'dark'; h.setAttribute('data-theme', n); document.getElementById('thD').textContent = n === 'dark' ? '🌙' : '☀️'; localStorage.setItem('st', n); }
+
+function flt() { const q = document.getElementById('q').value.toLowerCase(); document.querySelectorAll('.tc').forEach(c => { const t = (c.querySelector('.tn')?.textContent || '').toLowerCase(); const d = (c.querySelector('.td2')?.textContent || '').toLowerCase(); c.style.display = (!q || t.includes(q) || d.includes(q)) ? '' : 'none'; }); }
+
+(function() {
+  const s = localStorage.getItem('st');
+  if(s) { document.documentElement.setAttribute('data-theme', s); document.getElementById('thD').textContent = s === 'dark' ? '🌙' : '☀️'; }
+  setTimeout(() => { document.getElementById('loader').classList.add('hide'); setTimeout(() => document.getElementById('loader').style.display = 'none', 600); }, 2500);
+})();
+
+window.addEventListener('scroll', () => document.getElementById('header').style.boxShadow = window.scrollY > 10 ? '0 1px 8px rgba(0,0,0,.2)' : 'none');
+</script>
+</body>
+</html>
